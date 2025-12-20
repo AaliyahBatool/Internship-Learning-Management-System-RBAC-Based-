@@ -2,14 +2,11 @@ import mongoose from 'mongoose';
 import { User } from '../../src/modules/users/user.model';
 
 describe('User Model', () => {
-  beforeAll(async () => {
-    await mongoose.connect('mongodb://localhost:27017/test_db');
-  });
 
-  afterAll(async () => {
-    await mongoose.connection.dropDatabase();
-    await mongoose.connection.close();
-  });
+  beforeEach(async () => {
+  await mongoose.connection.db.dropDatabase();
+});
+
 
   it('should default isApproved to false for mentor', async () => {
     const mentor = await User.create({

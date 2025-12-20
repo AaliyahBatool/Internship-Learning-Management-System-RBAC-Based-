@@ -2,18 +2,13 @@ import request from 'supertest';
 import app from '../../src/app';
 import mongoose from 'mongoose';
 
-// console.log('TEST MONGO_URI:', process.env.MONGO_URI);
-
 
 describe('Student Registration', () => {
-    beforeAll(async () => {
-        await mongoose.connect(process.env.MONGO_URI as string);
-    });
 
-    afterAll(async () => {
-        await mongoose.connection.dropDatabase();
-        await mongoose.connection.close();
-    });
+    beforeEach(async () => {
+  await mongoose.connection.db.dropDatabase();
+});
+
 
     it('should register a student succefully', async () => {
         const res = await request(app)
