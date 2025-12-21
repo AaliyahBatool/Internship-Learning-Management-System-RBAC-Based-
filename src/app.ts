@@ -15,7 +15,7 @@ import adminRoutes from './modules/admin/admin.routes';
 const app = express();
 
 app.use(cors({
-    origin: 'http://localhost:5173',
+    origin: 'https://internship-learning-management-system-k5ir.onrender.com',
     credentials: true
 }));
 
