@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 
 //routes
 import authRoutes from './modules/auth/auth.routes';
@@ -12,6 +13,11 @@ import mentorRoutes from './modules/mentors/mentor.routes';
 import adminRoutes from './modules/admin/admin.routes';
 
 const app = express();
+
+app.use(cors({
+    origin: 'http://localhost:5173',
+    credentials: true
+}));
 
 app.use(express.json());
 app.use('/api/auth', authRoutes);
