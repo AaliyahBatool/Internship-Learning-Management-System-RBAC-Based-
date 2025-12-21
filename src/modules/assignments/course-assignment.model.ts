@@ -32,7 +32,7 @@ const CourseAssignmentSchema = new Schema<ICourseAssignment>(
   { timestamps: true }
 );
 
-// 🔒 HARD RULE: one course per student only once
+
 CourseAssignmentSchema.index(
   { student: 1, course: 1 },
   { unique: true }
