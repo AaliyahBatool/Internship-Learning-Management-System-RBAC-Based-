@@ -51,3 +51,24 @@ export const issueCertificate = async (req: any, res: Response) => {
     return res.status(500).json({ message: 'Server error' });
   }
 };
+
+export const verifyCertificate = async (req: Request, res: Response) => {
+  const { verificationCode } = req.params;
+
+  const certificate = await Certificate.findOne({ verificationCode })
+    .populate({ path: 'student', select: 'name' })
+    .populate({ path: 'course', select: 'title' })
+    .populate({ path: 'issuedBy', select: 'name' });
+
+  if (!certificate) {
+    return res.status(404).json({ message: 'Certificate not found' });
+  }
+
+  return res.status(200).json({
+    student: certificate.student.name,
+    course: certificate.course.title,
+    version: certificate.courseVersion,
+    issuedAt: certificate.issuedAt,
+    issuedBy: certificate.issuedBy.name
+  });
+};
