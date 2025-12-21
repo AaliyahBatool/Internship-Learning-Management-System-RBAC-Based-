@@ -9,6 +9,7 @@ import progressRoutes from './modules/progress/chapter-progress.routes';
 import certificateRoutes from './modules/certificates/certificate.routes';
 import studentRoutes from './modules/students/student.routes';
 import mentorRoutes from './modules/mentors/mentor.routes';
+import adminRoutes from './modules/admin/admin.routes';
 
 const app = express();
 
@@ -21,7 +22,7 @@ app.use('/api/progress', progressRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/mentors', mentorRoutes);
-
+app.use('/api/admin', adminRoutes);
 
 
 app.get('/health', (_req, res) => {
