@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 describe('Student Registration', () => {
 
     beforeEach(async () => {
-  await mongoose.connection.db.dropDatabase();
+  await mongoose.connection.db!.dropDatabase();
 });
 
 

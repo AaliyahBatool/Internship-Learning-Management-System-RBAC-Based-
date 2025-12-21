@@ -4,7 +4,7 @@ import { User } from '../../src/modules/users/user.model';
 describe('User Model', () => {
 
   beforeEach(async () => {
-  await mongoose.connection.db.dropDatabase();
+  await mongoose.connection.db!.dropDatabase();
 });
 
 

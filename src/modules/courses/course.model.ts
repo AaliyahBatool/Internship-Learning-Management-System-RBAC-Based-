@@ -5,6 +5,7 @@ export interface ICourse extends Document {
   description: string;
   mentor: mongoose.Types.ObjectId;
   isPublished: boolean;
+  courseVersion: number; 
 }
 
 const CourseSchema = new Schema<ICourse>(
@@ -12,13 +13,16 @@ const CourseSchema = new Schema<ICourse>(
     title: { type: String, required: true },
     description: { type: String, required: true },
     mentor: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    version: {
-      type: Number,
-      default: 1,
-    },
     isPublished: { type: Boolean, default: false },
+    courseVersion: { 
+      type: Number,
+      default: 1
+    }
   },
-  { timestamps: true }
+  {
+    versionKey: false,
+    timestamps: true
+  }
 );
 
 export const Course = mongoose.model<ICourse>("Course", CourseSchema);

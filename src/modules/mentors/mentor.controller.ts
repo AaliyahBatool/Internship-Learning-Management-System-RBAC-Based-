@@ -1,45 +1,59 @@
-import { Response } from 'express';
+import { RequestHandler } from 'express';
+import type { AuthRequest } from '../../types/auth-request';
+import type { PopulatedUser, PopulatedCourse } from '../../types/populated';
+
 import { Course } from '../courses/course.model';
 import { CourseAssignment } from '../assignments/course-assignment.model';
 import { Certificate } from '../certificates/certificate.model';
 
+/* ============================
+   GET MENTOR COURSES
+============================ */
+export const getMentorCourses: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
 
-export const getMentorCourses = async (req: any, res: Response) => {
-  if (req.user.role !== 'mentor') {
-    return res.status(403).json({ message: 'Forbidden' });
+  if (!authReq.user || authReq.user.role !== 'mentor') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const courses = await Course.find({
-    mentor: req.user.id
+    mentor: authReq.user.id
   }).sort({ createdAt: -1 });
 
   const result = courses.map(c => ({
     courseId: c._id,
     title: c.title,
     description: c.description,
-    version: c.version
+    version: c.courseVersion
   }));
 
-  return res.status(200).json(result);
+  res.status(200).json(result);
 };
 
-export const getCourseStudents = async (req: any, res: Response) => {
-  if (req.user.role !== 'mentor') {
-    return res.status(403).json({ message: 'Forbidden' });
+/* ============================
+   GET COURSE STUDENTS
+============================ */
+export const getCourseStudents: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user || authReq.user.role !== 'mentor') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const { courseId } = req.params;
 
-
   const course = await Course.findById(courseId);
   if (!course) {
-    return res.status(404).json({ message: 'Course not found' });
+    res.status(404).json({ message: 'Course not found' });
+    return;
   }
 
-  if (course.mentor.toString() !== req.user.id) {
-    return res.status(403).json({ message: 'Not your course' });
+  if (course.mentor.toString() !== authReq.user.id) {
+    res.status(403).json({ message: 'Not your course' });
+    return;
   }
-
 
   const assignments = await CourseAssignment.find({ course: courseId })
     .populate({
@@ -47,22 +61,34 @@ export const getCourseStudents = async (req: any, res: Response) => {
       select: 'name email'
     });
 
-  const result = assignments.map((a: any) => ({
-    studentId: a.student._id,
-    name: a.student.name,
-    email: a.student.email
-  }));
+  const result = assignments.map(a => {
+    const student = a.student as unknown as PopulatedUser & {
+      email: string;
+    };
 
-  return res.status(200).json(result);
+    return {
+      studentId: student._id,
+      name: student.name,
+      email: student.email
+    };
+  });
+
+  res.status(200).json(result);
 };
 
-export const getIssuedCertificates = async (req: any, res: Response) => {
-  if (req.user.role !== 'mentor') {
-    return res.status(403).json({ message: 'Forbidden' });
+/* ============================
+   GET ISSUED CERTIFICATES
+============================ */
+export const getIssuedCertificates: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user || authReq.user.role !== 'mentor') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const certificates = await Certificate.find({
-    issuedBy: req.user.id
+    issuedBy: authReq.user.id
   })
     .populate({
       path: 'student',
@@ -74,17 +100,24 @@ export const getIssuedCertificates = async (req: any, res: Response) => {
     })
     .sort({ issuedAt: -1 });
 
-  const result = certificates.map(c => ({
-    certificateId: c._id,
-    student: {
-      name: c.student.name,
-      email: c.student.email
-    },
-    course: c.course.title,
-    version: c.courseVersion,
-    issuedAt: c.issuedAt,
-    verificationCode: c.verificationCode
-  }));
+  const result = certificates.map(c => {
+    const student = c.student as unknown as PopulatedUser & {
+      email: string;
+    };
+    const course = c.course as unknown as PopulatedCourse;
 
-  return res.status(200).json(result);
+    return {
+      certificateId: c._id,
+      student: {
+        name: student.name,
+        email: student.email
+      },
+      course: course.title,
+      version: c.courseVersion,
+      issuedAt: c.issuedAt,
+      verificationCode: c.verificationCode
+    };
+  });
+
+  res.status(200).json(result);
 };

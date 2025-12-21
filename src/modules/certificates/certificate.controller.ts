@@ -1,31 +1,46 @@
 import PDFDocument from 'pdfkit';
-import { Response } from 'express';
+import { RequestHandler } from 'express';
+import type { AuthRequest } from '../../types/auth-request';
+import type { PopulatedUser, PopulatedCourse } from '../../types/populated';
+
 import { Course } from '../courses/course.model';
 import { Chapter } from '../courses/chapter.model';
 import { ChapterProgress } from '../progress/chapter-progress.model';
 import { Certificate } from './certificate.model';
 
-export const issueCertificate = async (req: any, res: Response) => {
-  const { studentId, courseId } = req.body;
-  const mentorId = req.user.id;
+/* ============================
+   ISSUE CERTIFICATE (MENTOR)
+============================ */
+export const issueCertificate: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
 
-
-  if (req.user.role !== 'mentor') {
-    return res.status(403).json({ message: 'Only mentors can issue certificates' });
+  if (!authReq.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
   }
+
+  if (authReq.user.role !== 'mentor') {
+    res
+      .status(403)
+      .json({ message: 'Only mentors can issue certificates' });
+    return;
+  }
+
+  const { studentId, courseId } = req.body;
+  const mentorId = authReq.user.id;
 
   const course = await Course.findById(courseId);
   if (!course) {
-    return res.status(404).json({ message: 'Course not found' });
+    res.status(404).json({ message: 'Course not found' });
+    return;
   }
 
   if (course.mentor.toString() !== mentorId) {
-    return res.status(403).json({ message: 'Not your course' });
+    res.status(403).json({ message: 'Not your course' });
+    return;
   }
 
-
   const totalChapters = await Chapter.countDocuments({ course: courseId });
-
   const completedChapters = await ChapterProgress.countDocuments({
     student: studentId,
     course: courseId,
@@ -33,7 +48,8 @@ export const issueCertificate = async (req: any, res: Response) => {
   });
 
   if (totalChapters === 0 || completedChapters !== totalChapters) {
-    return res.status(400).json({ message: 'Course not completed' });
+    res.status(400).json({ message: 'Course not completed' });
+    return;
   }
 
   try {
@@ -41,19 +57,25 @@ export const issueCertificate = async (req: any, res: Response) => {
       student: studentId,
       course: courseId,
       issuedBy: mentorId,
-      courseVersion: course.version
+      courseVersion: course.courseVersion
     });
 
-    return res.status(201).json(certificate);
+    res.status(201).json(certificate);
   } catch (err: any) {
     if (err.code === 11000) {
-      return res.status(400).json({ message: 'Certificate already issued for this version' });
+      res
+        .status(400)
+        .json({ message: 'Certificate already issued for this version' });
+      return;
     }
-    return res.status(500).json({ message: 'Server error' });
+    res.status(500).json({ message: 'Server error' });
   }
 };
 
-export const verifyCertificate = async (req: Request, res: Response) => {
+/* ============================
+   VERIFY CERTIFICATE (PUBLIC)
+============================ */
+export const verifyCertificate: RequestHandler = async (req, res) => {
   const { verificationCode } = req.params;
 
   const certificate = await Certificate.findOne({ verificationCode })
@@ -62,19 +84,34 @@ export const verifyCertificate = async (req: Request, res: Response) => {
     .populate({ path: 'issuedBy', select: 'name' });
 
   if (!certificate) {
-    return res.status(404).json({ message: 'Certificate not found' });
+    res.status(404).json({ message: 'Certificate not found' });
+    return;
   }
 
-  return res.status(200).json({
-    student: certificate.student.name,
-    course: certificate.course.title,
+  const student = certificate.student as unknown as PopulatedUser;
+  const course = certificate.course as unknown as PopulatedCourse;
+  const issuedBy = certificate.issuedBy as unknown as PopulatedUser;
+
+  res.status(200).json({
+    student: student.name,
+    course: course.title,
     version: certificate.courseVersion,
     issuedAt: certificate.issuedAt,
-    issuedBy: certificate.issuedBy.name
+    issuedBy: issuedBy.name
   });
 };
 
-export const downloadCertificatePDF = async (req: any, res: Response) => {
+/* ============================
+   DOWNLOAD CERTIFICATE PDF
+============================ */
+export const downloadCertificatePDF: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user) {
+    res.status(401).json({ message: 'Unauthorized' });
+    return;
+  }
+
   const { certificateId } = req.params;
 
   const certificate = await Certificate.findById(certificateId)
@@ -83,18 +120,24 @@ export const downloadCertificatePDF = async (req: any, res: Response) => {
     .populate({ path: 'issuedBy', select: 'name' });
 
   if (!certificate) {
-    return res.status(404).json({ message: 'Certificate not found' });
+    res.status(404).json({ message: 'Certificate not found' });
+    return;
   }
 
-  const userId = req.user.id;
-  const role = req.user.role;
+  const student = certificate.student as unknown as PopulatedUser;
+  const course = certificate.course as unknown as PopulatedCourse;
+  const issuedBy = certificate.issuedBy as unknown as PopulatedUser;
 
-  const isStudentOwner = certificate.student._id.toString() === userId;
-  const isMentorIssuer = certificate.issuedBy._id.toString() === userId;
+  const userId = authReq.user.id;
+  const role = authReq.user.role;
+
+  const isStudentOwner = student._id.toString() === userId;
+  const isMentorIssuer = issuedBy._id.toString() === userId;
   const isAdmin = role === 'admin';
 
   if (!isStudentOwner && !isMentorIssuer && !isAdmin) {
-    return res.status(403).json({ message: 'Forbidden' });
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const doc = new PDFDocument({ size: 'A4', margin: 50 });
@@ -110,34 +153,32 @@ export const downloadCertificatePDF = async (req: any, res: Response) => {
   doc.fontSize(24).text('Certificate of Completion', { align: 'center' });
   doc.moveDown(2);
 
-  doc.fontSize(14).text(`This certifies that`, { align: 'center' });
+  doc.fontSize(14).text('This certifies that', { align: 'center' });
   doc.moveDown();
 
-  doc.fontSize(20).text(certificate.student.name, { align: 'center' });
+  doc.fontSize(20).text(student.name, { align: 'center' });
   doc.moveDown();
 
-  doc.fontSize(14).text(`has successfully completed`, { align: 'center' });
+  doc.fontSize(14).text('has successfully completed', { align: 'center' });
   doc.moveDown();
 
-  doc.fontSize(18).text(certificate.course.title, { align: 'center' });
+  doc.fontSize(18).text(course.title, { align: 'center' });
   doc.moveDown();
 
-  doc.fontSize(12).text(
-    `Course Version: ${certificate.courseVersion}`,
-    { align: 'center' }
-  );
+  doc.fontSize(12).text(`Course Version: ${certificate.courseVersion}`, {
+    align: 'center'
+  });
+
   doc.moveDown(2);
 
   doc.fontSize(12).text(
     `Issued on: ${certificate.issuedAt.toDateString()}`,
     { align: 'center' }
   );
+
   doc.moveDown();
 
-  doc.text(
-    `Issued by: ${certificate.issuedBy.name}`,
-    { align: 'center' }
-  );
+  doc.text(`Issued by: ${issuedBy.name}`, { align: 'center' });
   doc.moveDown(2);
 
   doc.fontSize(10).text(

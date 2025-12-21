@@ -1,61 +1,80 @@
+import { RequestHandler } from 'express';
+import type { AuthRequest } from '../../types/auth-request';
+import type { PopulatedCourse, PopulatedUser } from '../../types/populated';
+
 import { CourseAssignment } from '../assignments/course-assignment.model';
 import { Chapter } from '../courses/chapter.model';
 import { ChapterProgress } from '../progress/chapter-progress.model';
-import { Response } from 'express';
 import { Certificate } from '../certificates/certificate.model';
-import { Response } from 'express';
 
-export const getAssignedCourses = async (req: any, res: Response) => {
-  // Only students should access this
-  if (req.user.role !== 'student') {
-    return res.status(403).json({ message: 'Forbidden' });
+/* ============================
+   GET ASSIGNED COURSES (STUDENT)
+============================ */
+export const getAssignedCourses: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user || authReq.user.role !== 'student') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const assignments = await CourseAssignment.find({
-    student: req.user.id
-  })
-    .populate({
-      path: 'course',
-      populate: {
-        path: 'mentor',
-        select: 'name'
-      }
-    });
+    student: authReq.user.id
+  }).populate({
+    path: 'course',
+    populate: {
+      path: 'mentor',
+      select: 'name'
+    }
+  });
 
-  const result = assignments.map((a: any) => ({
-    courseId: a.course._id,
-    title: a.course.title,
-    description: a.course.description,
-    mentor: a.course.mentor.name,
-    version: a.course.version
-  }));
+  const result = assignments.map(a => {
+    const course = a.course as unknown as PopulatedCourse & {
+      description: string;
+      mentor: PopulatedUser;
+      courseVersion: number;
+    };
 
-  return res.status(200).json(result);
+    return {
+      courseId: course._id,
+      title: course.title,
+      description: course.description,
+      mentor: course.mentor.name,
+      version: course.courseVersion
+    };
+  });
+
+  res.status(200).json(result);
 };
 
-export const getCourseChaptersWithProgress = async (req: any, res: Response) => {
-  if (req.user.role !== 'student') {
-    return res.status(403).json({ message: 'Forbidden' });
+/* ============================
+   GET COURSE CHAPTERS + PROGRESS
+============================ */
+export const getCourseChaptersWithProgress: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user || authReq.user.role !== 'student') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const { courseId } = req.params;
-  const studentId = req.user.id;
+  const studentId = authReq.user.id;
 
-  // 1. Ensure course is assigned to student
   const assignment = await CourseAssignment.findOne({
     student: studentId,
     course: courseId
   });
 
   if (!assignment) {
-    return res.status(403).json({ message: 'Course not assigned' });
+    res.status(403).json({ message: 'Course not assigned' });
+    return;
   }
 
-  // 2. Fetch chapters (ordered)
-  const chapters = await Chapter.find({ course: courseId })
-    .sort({ sequenceNumber: 1 });
+  const chapters = await Chapter.find({ course: courseId }).sort({
+    sequenceNumber: 1
+  });
 
-  // 3. Fetch progress for student
   const progress = await ChapterProgress.find({
     student: studentId,
     course: courseId,
@@ -66,7 +85,6 @@ export const getCourseChaptersWithProgress = async (req: any, res: Response) => 
     progress.map(p => p.chapter.toString())
   );
 
-  // 4. Merge chapters + progress
   const result = chapters.map(ch => ({
     chapterId: ch._id,
     title: ch.title,
@@ -74,16 +92,22 @@ export const getCourseChaptersWithProgress = async (req: any, res: Response) => 
     completed: completedSet.has(ch._id.toString())
   }));
 
-  return res.status(200).json(result);
+  res.status(200).json(result);
 };
 
-export const getStudentCertificates = async (req: any, res: Response) => {
-  if (req.user.role !== 'student') {
-    return res.status(403).json({ message: 'Forbidden' });
+/* ============================
+   GET STUDENT CERTIFICATES
+============================ */
+export const getStudentCertificates: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
+
+  if (!authReq.user || authReq.user.role !== 'student') {
+    res.status(403).json({ message: 'Forbidden' });
+    return;
   }
 
   const certificates = await Certificate.find({
-    student: req.user.id
+    student: authReq.user.id
   })
     .populate({
       path: 'course',
@@ -91,13 +115,17 @@ export const getStudentCertificates = async (req: any, res: Response) => {
     })
     .sort({ issuedAt: -1 });
 
-  const result = certificates.map(c => ({
-    certificateId: c._id,
-    course: c.course.title,
-    version: c.courseVersion,
-    issuedAt: c.issuedAt,
-    verificationCode: c.verificationCode
-  }));
+  const result = certificates.map(c => {
+    const course = c.course as unknown as PopulatedCourse;
 
-  return res.status(200).json(result);
+    return {
+      certificateId: c._id,
+      course: course.title,
+      version: c.courseVersion,
+      issuedAt: c.issuedAt,
+      verificationCode: c.verificationCode
+    };
+  });
+
+  res.status(200).json(result);
 };

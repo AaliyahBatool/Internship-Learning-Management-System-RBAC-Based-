@@ -1,15 +1,19 @@
-import { Request, Response } from 'express';
+import { RequestHandler } from 'express';
 import { Course } from './course.model';
-import { AuthRequest } from '../../middlewares/auth.middleware';
+import type { AuthRequest } from '../../types/auth-request';
 
-export const createCourse = async (req: AuthRequest, res: Response) => {
-    const { title, description } = req.body;
+export const createCourse: RequestHandler = async (req, res) => {
+  const authReq = req as AuthRequest;
 
-    const course = await Course.create({
-        title,
-        description,
-        mentor: req.user.id
-    });
+  if (!authReq.user) {
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
 
-    res.status(201).json(course);
+  const course = await Course.create({
+    title: req.body.title,
+    description: req.body.description,
+    mentor: authReq.user.id
+  });
+
+  res.status(201).json(course);
 };
