@@ -7,9 +7,6 @@ import { Chapter } from '../courses/chapter.model';
 import { ChapterProgress } from '../progress/chapter-progress.model';
 import { Certificate } from '../certificates/certificate.model';
 
-/* ============================
-   GET ASSIGNED COURSES (STUDENT)
-============================ */
 export const getAssignedCourses: RequestHandler = async (req, res) => {
   const authReq = req as AuthRequest;
 
@@ -47,9 +44,6 @@ export const getAssignedCourses: RequestHandler = async (req, res) => {
   res.status(200).json(result);
 };
 
-/* ============================
-   GET COURSE CHAPTERS + PROGRESS
-============================ */
 export const getCourseChaptersWithProgress: RequestHandler = async (req, res) => {
   const authReq = req as AuthRequest;
 
@@ -95,9 +89,6 @@ export const getCourseChaptersWithProgress: RequestHandler = async (req, res) =>
   res.status(200).json(result);
 };
 
-/* ============================
-   GET STUDENT CERTIFICATES
-============================ */
 export const getStudentCertificates: RequestHandler = async (req, res) => {
   const authReq = req as AuthRequest;
 
