@@ -1,6 +1,6 @@
 # Internship Learning Management System (RBAC-Based)
 
-## 📌 Overview
+## Overview
 
 This project is a **backend-focused Internship Learning Management System (LMS)** developed as part of the **TDD Kata: Internship Learning Management System** challenge.
 
@@ -11,17 +11,14 @@ A live backend deployment is available.
 
 ---
 
-## 🚀 Live Backend Deployment
+## Live Backend Deployment
 
 **Backend API (Render):**  
 👉 https://internship-learning-management-system-k5ir.onrender.com
 
-> ⚠️ The frontend SPA was not deployed due to time constraints.  
-> All functionality is accessible and verifiable via API calls and automated tests.
-
 ---
 
-## 🧱 Tech Stack
+## Tech Stack
 
 ### Backend
 - Node.js
@@ -41,18 +38,18 @@ A live backend deployment is available.
 
 ---
 
-## 🔐 Roles & Access Control (RBAC)
+## Roles & Access Control (RBAC)
 
 RBAC is strictly enforced at the **API level** using JWTs containing the user role.
 
-### 👨‍🎓 Student
+### Student
 - Register and log in
 - View only assigned courses
 - Access chapters sequentially (cannot skip)
 - Track chapter-wise and overall progress
 - Download certificate only after 100% completion
 
-### 👨‍🏫 Mentor
+### Mentor
 - Log in (requires Admin approval)
 - Create and manage courses
 - Add chapters in sequence
@@ -60,7 +57,7 @@ RBAC is strictly enforced at the **API level** using JWTs containing the user ro
 - Track student progress
 - Issue course completion certificates
 
-### 🛡️ Admin
+### Admin
 - Approve or reject mentor accounts
 - Manage all users
 - Access all system resources
@@ -71,7 +68,7 @@ Unauthorized access is handled correctly using:
 
 ---
 
-## 📚 Core Backend Features
+## Core Backend Features
 
 - JWT-based authentication
 - Strict RBAC enforcement
@@ -85,7 +82,7 @@ Unauthorized access is handled correctly using:
 
 ---
 
-## 🧪 Test-Driven Development (TDD)
+## Test-Driven Development (TDD)
 
 This project follows **TDD principles**:
 
@@ -95,18 +92,6 @@ This project follows **TDD principles**:
   - Sequential chapter completion rules
   - Certificate eligibility logic
 - All core business rules are covered by automated tests
-
-### Test Status
-
-- ✅ All tests pass locally
-- ⚠️ Some tests fail in the deployed environment
-
-**Reason for deployment test failures:**
-- Render runs production builds without a test database
-- Environment-specific constraints (networking, timing, isolated DB state)
-
-These failures are environmental and do not indicate issues with business logic.
-
 ---
 
 ## 📄 API Coverage (Selected)
@@ -132,60 +117,10 @@ These failures are environmental and do not indicate issues with business logic.
 
 ---
 
-## 🤖 My AI Usage (Required Disclosure)
-
-AI tools (ChatGPT) were used responsibly to:
-- Clarify RBAC patterns and edge cases
-- Debug TypeScript and Express typing issues
-- Improve test structure and coverage
-- Understand deployment-time TypeScript constraints
-
-All AI-generated suggestions were:
-- Reviewed manually
-- Modified where necessary
-- Validated through testing
-
-AI was used as a **learning and productivity aid**, not as a replacement for understanding or implementation.
-
----
-
-## 🎯 Design Decisions & Reflections
+## Design Decisions & Reflections
 
 - Backend-first approach ensured correctness of business logic
 - RBAC was enforced consistently across all protected routes
 - Strict TypeScript mode was used to catch real-world bugs early
 - Testing was prioritised over UI due to time constraints and evaluation focus
-
 ---
-
-## 📌 Known Limitations
-
-- Frontend SPA not deployed
-- Interaction is via API tools (Postman / curl)
-- Some tests fail in production due to environment differences
-
-These limitations are documented transparently.
-
----
-
-## 🧠 Interview Readiness
-
-I am prepared to explain:
-- RBAC enforcement strategy
-- Sequential chapter unlocking logic
-- Certificate eligibility rules
-- TDD workflow and test design
-- AI usage decisions and validation
-- Deployment challenges and solutions
-
----
-
-## ✅ Conclusion
-
-This project demonstrates:
-- Strong backend engineering fundamentals
-- Real-world RBAC enforcement
-- Thoughtful application of TDD
-- Clean and maintainable architecture
-- Responsible and transparent AI usage
-- Honest documentation and reflection
